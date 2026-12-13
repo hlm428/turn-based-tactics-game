@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IRONBOUND FRONTIER</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="app" class="app">
+  <!-- Top HUD Strip -->
+  <header id="top-bar" class="top-bar">
+    <div class="brand-group">
+      <span class="game-title">IRONBOUND FRONTIER</span>
+      <span id="map-badge" class="map-badge">MAP 1 · GREENWATCH</span>
+      <span id="cleared-badge" class="cleared-badge hidden">5/6 MAPS CLEARED</span>
+    </div>
+    <div class="stat-group">
+      <div class="stat-pill stat-round"><span class="stat-lbl">ROUND</span><strong id="stat-round">1</strong></div>
+      <div class="stat-pill stat-allies"><span class="stat-lbl">ALLIES</span><strong id="stat-allies">6/6</strong></div>
+      <div class="stat-pill stat-enemies"><span class="stat-lbl">ENEMIES</span><strong id="stat-enemies">6/6</strong></div>
+    </div>
+    <div class="util-group">
+      <button id="btn-threat" class="util-btn" type="button" title="Toggle enemy threat range (T)">THREAT</button>
+      <button id="btn-campaign" class="util-btn" type="button" title="Open 6-stage campaign map">MAPS</button>
+      <button id="btn-mute" class="util-btn" type="button" title="Toggle sound (M)">SFX</button>
+    </div>
+  </header>
+
+  <!-- Enemy Turn Banner (shown during enemy turn) -->
+  <div id="turn-banner" class="turn-banner hidden">ENEMY TURN — SIEGE ENGINE ACTING</div>
+
+  <!-- 12-Icon Turn Order Strip -->
+  <section id="turn-strip" class="turn-strip" aria-label="Turn order"></section>
+
+  <!-- Main Tactical Stage -->
+  <main id="stage-wrap" class="stage-wrap">
+    <canvas id="board" aria-label="Ironbound Frontier tactical 10 by 8 grid"></canvas>
+
+    <!-- Floating / Docked Right Damage Preview Card (active when targeting or in burst/phone shots) -->
+    <aside id="preview-card" class="side-card preview-card hidden" aria-live="polite"></aside>
+
+    <!-- Floating / Docked Right Combat Log Card (shown on enemy turn / laststand / toggle) -->
+    <aside id="log-card" class="side-card log-card hidden" aria-live="polite"></aside>
+  </main>
+
+  <!-- Bottom Action Bar + Selected Unit Card -->
+  <footer id="action-bar" class="action-bar">
+    <div id="unit-card" class="unit-card"></div>
+    <div class="action-buttons">
+      <button id="btn-move" class="act-btn act-move" type="button">MOVE</button>
+      <button id="btn-attack" class="act-btn act-attack" type="button">ATTACK</button>
+      <button id="btn-skill" class="act-btn act-skill" type="button">SKILL</button>
+      <button id="btn-wait" class="act-btn act-wait" type="button">WAIT</button>
+      <button id="btn-end" class="act-btn act-end" type="button">END TURN</button>
+    </div>
+  </footer>
+</div>
+
+<!-- Title / Campaign Deploy / Victory / Defeat Modal -->
+<div id="modal-backdrop" class="modal-backdrop hidden">
+  <div id="modal-box" class="modal-box"></div>
+</div>
+
+<p id="sr-status" class="sr-only" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
