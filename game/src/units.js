@@ -1,0 +1,396 @@
+// Unit roster (6 player classes + 6 enemy classes = 12 classes, 24 skills: 12 active + 12 passive)
+// and deterministic Mulberry32 PRNG for reproducible hit rolls and staged shots.
+
+export function createRng(seed) {
+  let state = (seed >>> 0) || 1;
+  return {
+    next() {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(state ^ (state >>> 15), 1 | state);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    },
+    int(max) {
+      return Math.floor(this.next() * max);
+    },
+  };
+}
+
+export const UNIT_CLASSES = {
+  // --- 6 PLAYER CLASSES ---
+  vanguard: {
+    id: 'vanguard',
+    name: 'Vanguard',
+    code: 'V',
+    team: 'player',
+    hp: 12,
+    move: 3,
+    range: 1,
+    atk: 5,
+    init: 7,
+    ranged: false,
+    active: {
+      id: 'shield_bash',
+      name: 'Shield Bash',
+      cd: 2,
+      range: 1,
+      bonus: 2,
+      kind: 'melee_stun',
+      desc: 'Strike for +2 dmg and stun target for 1 turn.',
+    },
+    passive: {
+      id: 'counterattack',
+      name: 'Counterattack',
+      desc: 'Deals 3 counter dmg when struck in melee.',
+    },
+  },
+  longbow: {
+    id: 'longbow',
+    name: 'Longbow',
+    code: 'L',
+    team: 'player',
+    hp: 8,
+    move: 2,
+    range: 4,
+    atk: 5,
+    init: 8,
+    ranged: true,
+    active: {
+      id: 'piercing_shot',
+      name: 'Piercing Shot',
+      cd: 2,
+      range: 4,
+      bonus: 2,
+      kind: 'ranged_pierce',
+      desc: 'Ignores Forest, Fort, and Thick Hide; +2 dmg.',
+    },
+    passive: {
+      id: 'high_ground',
+      name: 'High Ground',
+      desc: '+2 dmg when by Mountain or shooting range 3+.',
+    },
+  },
+  wolf_rider: {
+    id: 'wolf_rider',
+    name: 'Wolf Rider',
+    code: 'W',
+    team: 'player',
+    hp: 10,
+    move: 5,
+    range: 1,
+    atk: 5,
+    init: 10,
+    ranged: false,
+    active: {
+      id: 'pounce',
+      name: 'Pounce',
+      cd: 2,
+      range: 2,
+      bonus: 3,
+      kind: 'leap_strike',
+      desc: 'Leap adjacent to target within 2 tiles and strike for +3 dmg.',
+    },
+    passive: {
+      id: 'momentum',
+      name: 'Momentum',
+      desc: '+2 dmg when moving 3+ tiles before attacking.',
+    },
+  },
+  field_mage: {
+    id: 'field_mage',
+    name: 'Field Mage',
+    code: 'M',
+    team: 'player',
+    hp: 7,
+    move: 2,
+    range: 3,
+    atk: 5,
+    init: 9,
+    ranged: true,
+    active: {
+      id: 'flame_burst',
+      name: 'Flame Burst',
+      cd: 2,
+      range: 3,
+      bonus: 1,
+      kind: 'aoe_cross',
+      desc: 'Cross AoE blast (base 6 dmg); ignores cover.',
+    },
+    passive: {
+      id: 'arcane_echo',
+      name: 'Arcane Echo',
+      desc: '+2 dmg on Flame Burst when hitting 2+ targets.',
+    },
+  },
+  shieldbearer: {
+    id: 'shieldbearer',
+    name: 'Shieldbearer',
+    code: 'S',
+    team: 'player',
+    hp: 16,
+    move: 2,
+    range: 1,
+    atk: 4,
+    init: 5,
+    ranged: false,
+    active: {
+      id: 'guard_wall',
+      name: 'Guard Wall',
+      cd: 2,
+      range: 0,
+      bonus: 0,
+      kind: 'self_aura',
+      desc: 'Grants -35% dmg taken to self & adjacent allies.',
+    },
+    passive: {
+      id: 'formation',
+      name: 'Formation',
+      desc: 'Adjacent allies take -20% dmg; +2 ATK near ally.',
+    },
+  },
+  ballista: {
+    id: 'ballista',
+    name: 'Ballista',
+    code: 'B',
+    team: 'player',
+    hp: 9,
+    move: 1,
+    range: 5,
+    atk: 7,
+    init: 4,
+    ranged: true,
+    active: {
+      id: 'siege_bolt',
+      name: 'Siege Bolt',
+      cd: 2,
+      range: 5,
+      bonus: 4,
+      kind: 'ranged_pierce',
+      desc: 'Heavy +4 dmg siege bolt; ignores Fortification.',
+    },
+    passive: {
+      id: 'heavy_payload',
+      name: 'Heavy Payload',
+      desc: '+2 dmg when firing without moving this turn.',
+    },
+  },
+
+  // --- 6 ENEMY CLASSES ---
+  marauder: {
+    id: 'marauder',
+    name: 'Marauder',
+    code: 'Ma',
+    team: 'enemy',
+    hp: 10,
+    move: 3,
+    range: 1,
+    atk: 5,
+    init: 7,
+    ranged: false,
+    active: {
+      id: 'frenzy',
+      name: 'Frenzy',
+      cd: 2,
+      range: 1,
+      bonus: 3,
+      kind: 'melee_recoil',
+      desc: 'Furious +3 dmg strike; suffers 2 recoil dmg.',
+    },
+    passive: {
+      id: 'bloodlust',
+      name: 'Bloodlust',
+      desc: '+2 dmg when below 60% HP or after a kill.',
+    },
+  },
+  raider: {
+    id: 'raider',
+    name: 'Raider',
+    code: 'Ra',
+    team: 'enemy',
+    hp: 8,
+    move: 4,
+    range: 1,
+    atk: 4,
+    init: 9,
+    ranged: false,
+    active: {
+      id: 'ambush',
+      name: 'Ambush',
+      cd: 2,
+      range: 1,
+      bonus: 3,
+      kind: 'melee_ambush',
+      desc: 'Deadly +3 dmg strike against flanked or isolated foes.',
+    },
+    passive: {
+      id: 'opportunist',
+      name: 'Opportunist',
+      desc: '+2 bonus flank dmg on top of standard +3 flank.',
+    },
+  },
+  crossbowman: {
+    id: 'crossbowman',
+    name: 'Crossbowman',
+    code: 'Cr',
+    team: 'enemy',
+    hp: 7,
+    move: 2,
+    range: 4,
+    atk: 5,
+    init: 6,
+    ranged: true,
+    active: {
+      id: 'suppressing_shot',
+      name: 'Suppressing Shot',
+      cd: 2,
+      range: 4,
+      bonus: 0,
+      kind: 'ranged_pin',
+      desc: 'Pins target, reducing their Move by 1 next turn.',
+    },
+    passive: {
+      id: 'steady_aim',
+      name: 'Steady Aim',
+      desc: '+2 dmg and +10% hit when firing without moving.',
+    },
+  },
+  brute: {
+    id: 'brute',
+    name: 'Brute',
+    code: 'Br',
+    team: 'enemy',
+    hp: 18,
+    move: 2,
+    range: 1,
+    atk: 6,
+    init: 4,
+    ranged: false,
+    active: {
+      id: 'ground_slam',
+      name: 'Ground Slam',
+      cd: 3,
+      range: 1,
+      bonus: 0,
+      kind: 'aoe_adjacent',
+      desc: 'Slams earth, hitting all adjacent foes for base dmg.',
+    },
+    passive: {
+      id: 'thick_hide',
+      name: 'Thick Hide',
+      desc: 'Reduces incoming non-piercing damage by 2 (min 1).',
+    },
+  },
+  warlock: {
+    id: 'warlock',
+    name: 'Warlock',
+    code: 'Wa',
+    team: 'enemy',
+    hp: 8,
+    move: 2,
+    range: 3,
+    atk: 5,
+    init: 8,
+    ranged: true,
+    active: {
+      id: 'shadow_chain',
+      name: 'Shadow Chain',
+      cd: 2,
+      range: 3,
+      bonus: 0,
+      kind: 'ranged_chain',
+      desc: 'Dark bolt arcs to 1 adjacent foe for full dmg.',
+    },
+    passive: {
+      id: 'soul_drain',
+      name: 'Soul Drain',
+      desc: 'Heals 2 HP whenever Warlock deals damage.',
+    },
+  },
+  siege_engine: {
+    id: 'siege_engine',
+    name: 'Siege Engine',
+    code: 'Se',
+    team: 'enemy',
+    hp: 14,
+    move: 1,
+    range: 5,
+    atk: 7,
+    init: 3,
+    ranged: true,
+    active: {
+      id: 'rockfall',
+      name: 'Rockfall',
+      cd: 2,
+      range: 5,
+      bonus: 4,
+      kind: 'ranged_siege',
+      desc: 'Crushing +4 dmg boulder bombardment.',
+    },
+    passive: {
+      id: 'fortified_chassis',
+      name: 'Fortified Chassis',
+      desc: 'Takes -25% damage from ranged attacks.',
+    },
+  },
+};
+
+export const PLAYER_CLASS_IDS = [
+  'vanguard',
+  'longbow',
+  'wolf_rider',
+  'field_mage',
+  'shieldbearer',
+  'ballista',
+];
+
+export const ENEMY_CLASS_IDS = [
+  'marauder',
+  'raider',
+  'crossbowman',
+  'brute',
+  'warlock',
+  'siege_engine',
+];
+
+let nextUid = 1;
+
+export function resetUidCounter() {
+  nextUid = 1;
+}
+
+export function createUnit(classId, col, row, overrides = {}) {
+  const def = UNIT_CLASSES[classId];
+  if (!def) throw new Error(`Unknown unit class: ${classId}`);
+  const id = overrides.id ?? `${def.team[0]}${nextUid++}`;
+  return {
+    id,
+    classId: def.id,
+    name: def.name,
+    code: def.code,
+    team: def.team,
+    maxHp: def.hp,
+    hp: overrides.hp ?? def.hp,
+    move: def.move,
+    range: def.range,
+    atk: def.atk,
+    init: def.init,
+    ranged: def.ranged,
+    active: def.active,
+    passive: def.passive,
+    col,
+    row,
+    facing: overrides.facing ?? (def.team === 'player' ? 1 : -1), // 1=east, -1=west
+    moved: false,
+    acted: false,
+    tilesMoved: 0,
+    cooldown: overrides.cooldown ?? 0,
+    guardBuff: overrides.guardBuff ?? false,
+    stunned: overrides.stunned ?? false,
+    pinned: overrides.pinned ?? false,
+    bloodlustReady: overrides.bloodlustReady ?? false,
+    alive: true,
+    renderX: col,
+    renderY: row,
+    flash: 0,
+  };
+}
